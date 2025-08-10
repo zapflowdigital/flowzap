@@ -1,0 +1,483 @@
+import React, { useState, useEffect } from 'react';
+
+const App = () => {
+  const [heroImageUrl, setHeroImageUrl] = useState('');
+  const [finalCtaImageUrl, setFinalCtaImageUrl] = useState('');
+  const [loadingImages, setLoadingImages] = useState(true);
+
+  // Helper function for exponential backoff
+  const fetchWithBackoff = async (url, options, retries = 5, delay = 1000) => {
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      if (retries > 0) {
+        console.warn(`Retrying in ${delay / 1000}s...`, error);
+        await new Promise(res => setTimeout(res, delay));
+        return fetchWithBackoff(url, options, retries - 1, delay * 2);
+      } else {
+        throw error;
+      }
+    }
+  };
+
+  useEffect(() => {
+    const generateImages = async () => {
+      try {
+        // Generate Hero Image
+        const heroPrompt = "A professional and modern digital marketing agency office, clean design, bright, with a team collaborating on a dashboard showing data analytics, subtle blue accents, high-tech feel, soft lighting, 3D render, minimalist background. Desktop application mockup with data visualization on a screen.";
+        const heroPayload = { instances: { prompt: heroPrompt }, parameters: { "sampleCount": 1 } };
+        const apiKey = "";
+        const heroApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+        const heroResponse = await fetchWithBackoff(heroApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(heroPayload)
+        });
+        if (heroResponse.predictions && heroResponse.predictions.length > 0 && heroResponse.predictions[0].bytesBase64Encoded) {
+          setHeroImageUrl(`data:image/png;base64,${heroResponse.predictions[0].bytesBase64Encoded}`);
+        } else {
+          console.error('Failed to generate hero image:', heroResponse);
+          // Fallback image in case of API failure
+          setHeroImageUrl('https://placehold.co/1200x800/E0F2F7/0D47A1?text=Imagem+do+Hero');
+        }
+
+        // Generate Final CTA Image
+        const ctaPrompt = "Small, minimalist app mockup with a clean interface, showing a simple dashboard, blue and white color scheme, modern and professional, high-tech, subtle glow, 3D render, isolated on a white background.";
+        const ctaPayload = { instances: { prompt: ctaPrompt }, parameters: { "sampleCount": 1 } };
+        const ctaApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+        const ctaResponse = await fetchWithBackoff(ctaApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ctaPayload)
+        });
+        if (ctaResponse.predictions && ctaResponse.predictions.length > 0 && ctaResponse.predictions[0].bytesBase64Encoded) {
+          setFinalCtaImageUrl(`data:image/png;base64,${ctaResponse.predictions[0].bytesBase64Encoded}`);
+        } else {
+          console.error('Failed to generate final CTA image:', ctaResponse);
+          // Fallback image in case of API failure
+          setFinalCtaImageUrl('https://placehold.co/400x300/E0F2F7/0D47A1?text=Mockup+do+App');
+        }
+
+      } catch (error) {
+        console.error('Error generating images:', error);
+        // Fallback images in case of any error during the fetch process
+        setHeroImageUrl('https://placehold.co/1200x800/E0F2F7/0D47A1?text=Imagem+do+Hero');
+        setFinalCtaImageUrl('https://placehold.co/400x300/E0F2F7/0D47A1?text=Mockup+do+App');
+      } finally {
+        setLoadingImages(false);
+      }
+    };
+
+    generateImages();
+  }, []);
+
+  const [activeFaq, setActiveFaq] = useState(null);
+
+  const toggleFaq = (index) => {
+    setActiveFaq(activeFaq === index ? null : index);
+  };
+
+  const fadeInOnScroll = (element) => {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('opacity-100', 'translate-y-0');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 }); // Adjust threshold as needed
+
+    if (element) {
+      observer.observe(element);
+    }
+  };
+
+  useEffect(() => {
+    // Apply fade-in to various sections/elements
+    const sections = document.querySelectorAll('.fade-in-section');
+    sections.forEach((section) => fadeInOnScroll(section));
+
+    const cards = document.querySelectorAll('.fade-in-card');
+    cards.forEach((card) => fadeInOnScroll(card));
+
+    const ctas = document.querySelectorAll('.fade-in-cta');
+    ctas.forEach((cta) => fadeInOnScroll(cta));
+
+    // Handle initial hero elements
+    const heroElements = document.querySelectorAll('.hero-fade-in');
+    heroElements.forEach((el, index) => {
+      setTimeout(() => {
+        el.classList.add('opacity-100', 'translate-y-0');
+      }, index * 150); // Staggered entrance
+    });
+  }, [loadingImages]);
+
+  const testimonials = [
+    {
+      id: 1,
+      text: "A FlowZap.Digital transformou nossos processos! Reduzimos 85% do tempo em tarefas repetitivas e nossa equipe está mais focada. O ROI foi visível em poucas semanas.",
+      author: "Ana Clara, CEO da InovaTech",
+      avatar: "https://placehold.co/100x100/ADD8E6/000000?text=AC",
+      rating: 5
+    },
+    {
+      id: 2,
+      text: "Nunca pensei que a automação pudesse ser tão simples e eficaz. O suporte da FlowZap foi impecável e o treinamento fez toda a diferença. Altamente recomendado!",
+      author: "João Pedro, Diretor de Operações da OmniSoluções",
+      avatar: "https://placehold.co/100x100/87CEEB/000000?text=JP",
+      rating: 5
+    },
+    {
+      id: 3,
+      text: "Nossos resultados triplicaram em 6 meses, exatamente como prometido. A metodologia exclusiva deles é o diferencial. Parabéns à equipe FlowZap!",
+      author: "Maria Fernanda, Gerente de Vendas da Expansão Negócios",
+      avatar: "https://placehold.co/100x100/4682B4/FFFFFF?text=MF",
+      rating: 5
+    }
+  ];
+
+  const faqs = [
+    {
+      question: "Como funciona o diagnóstico inicial?",
+      answer: "Fazemos uma análise completa em 2-3 dias para identificar onde você pode melhorar a partir da automação dos seus processos repetitivos."
+    },
+    {
+      question: "Quanto tempo demora para implementar?",
+      answer: "Normalmente, entre 1 e 3 meses, dependendo do tamanho da empresa e da complexidade dos processos a serem automatizados."
+    },
+    {
+      question: "Preciso entender de tecnologia?",
+      answer: "Não! Usamos ferramentas simples e ensinamos tudo para sua equipe. Nosso objetivo é tornar a automação acessível para todos."
+    }
+  ];
+
+  // Componente de Classificação por Estrelas
+  const StarRating = ({ rating }) => (
+    <div className="flex justify-center md:justify-start">
+      {[...Array(5)].map((_, i) => (
+        <svg
+          key={i}
+          className={`h-5 w-5 ${i < rating ? 'text-yellow-400' : 'text-gray-300'}`}
+          fill="currentColor"
+          viewBox="0 0 20 20"
+        >
+          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.817 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.817-2.034a1 1 0 00-1.176 0l-2.817 2.034c-.785.57-1.84-.197-1.54-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.381-1.81.588-1.81h3.462a1 1 0 00.95-.69l1.07-3.292z" />
+        </svg>
+      ))}
+    </div>
+  );
+
+  const whatsappLink = "https://wa.me/5542988380420?text=Oi%2C+vim+do+Instagram+da+FlowZap.+Quero+uma+LP%2Fautomacao";
+
+  return (
+    <div className="font-sans text-gray-800 bg-white min-h-screen">
+      {/* Navigation Bar */}
+      <nav className="fixed w-full z-50 bg-white bg-opacity-95 shadow-sm py-4 md:py-6 rounded-b-xl backdrop-blur-sm">
+        <div className="container mx-auto flex flex-col md:flex-row items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between w-full md:w-auto mb-4 md:mb-0">
+            <a href="#" className="flex items-center">
+              <img src="Flowzap.jpeg" alt="FlowZap.Digital Logo" className="h-8 md:h-10 w-auto" />
+            </a>
+            {/* Hamburger for mobile */}
+            <div className="md:hidden">
+              <button
+                onClick={() => document.getElementById('mobile-menu').classList.toggle('hidden')}
+                className="text-gray-600 focus:outline-none focus:text-gray-900"
+              >
+                <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="mobile-menu" className="hidden md:flex flex-col md:flex-row md:items-center md:space-x-8 lg:space-x-12 w-full md:w-auto">
+            <a href="#funcionalidades" className="text-gray-600 hover:text-blue-700 py-2 md:py-0 transition duration-300 font-medium text-lg">Funcionalidades</a>
+            <a href="#como-funciona" className="text-gray-600 hover:text-blue-700 py-2 md:py-0 transition duration-300 font-medium text-lg">Como Funciona</a>
+            <a href="#por-que-nos" className="text-gray-600 hover:text-blue-700 py-2 md:py-0 transition duration-300 font-medium text-lg">Por que Nós</a>
+            <a href="#depoimentos" className="text-gray-600 hover:text-blue-700 py-2 md:py-0 transition duration-300 font-medium text-lg">Depoimentos</a>
+            <a href="#faq" className="text-gray-600 hover:text-blue-700 py-2 md:py-0 transition duration-300 font-medium text-lg">FAQ</a>
+            <div className="mt-4 md:mt-0 md:ml-6">
+              <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-block px-6 py-3 bg-blue-600 text-white font-semibold rounded-full hover:bg-blue-700 transition duration-300 transform hover:scale-105 shadow-lg fade-in-cta">
+                Agendar Diagnóstico
+              </a>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="relative pt-32 pb-16 md:pt-48 md:pb-24 lg:pt-56 lg:pb-32 overflow-hidden bg-gradient-to-br from-blue-50 to-white">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center justify-between gap-12">
+          {/* Left Column - Content */}
+          <div className="lg:w-1/2 text-center lg:text-left z-10">
+            <div className="inline-flex items-center bg-blue-100 text-blue-700 text-sm font-semibold px-4 py-2 rounded-full mb-6 hero-fade-in opacity-0 translate-y-4 transition-all duration-700 ease-out">
+              <svg className="w-4 h-4 mr-2 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.414-1.414L11 9.586V6z" />
+              </svg>
+              +50 empresas atendidas
+            </div>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight text-gray-900 mb-6 hero-fade-in opacity-0 translate-y-4 transition-all duration-700 ease-out delay-150">
+              Reduza <span className="text-blue-600">80% do Tempo</span> em Processos Repetitivos com Automação I.A
+            </h1>
+            <p className="text-lg sm:text-xl text-gray-600 mb-8 hero-fade-in opacity-0 translate-y-4 transition-all duration-700 ease-out delay-300">
+              Consultoria especializada para empresas que querem escalar sem contratar mais
+            </p>
+            <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4 mb-8 hero-fade-in opacity-0 translate-y-4 transition-all duration-700 ease-out delay-450">
+              <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="px-8 py-4 bg-blue-600 text-white font-bold rounded-full hover:bg-blue-700 transition duration-300 transform hover:scale-105 shadow-xl fade-in-cta">
+                Agendar Diagnóstico
+              </a>
+              <a href="#funcionalidades" className="px-8 py-4 bg-white border border-blue-600 text-blue-600 font-bold rounded-full hover:bg-blue-50 transition duration-300 transform hover:scale-105 shadow-md fade-in-cta">
+                Saiba Mais
+              </a>
+            </div>
+            <p className="text-sm text-gray-500 font-medium hero-fade-in opacity-0 translate-y-4 transition-all duration-700 ease-out delay-600">
+              <strong className="text-blue-600">50% ROI médio</strong> em 1 mês
+            </p>
+          </div>
+
+          {/* Right Column - Image */}
+          <div className="lg:w-1/2 flex justify-center lg:justify-end z-10 hero-fade-in opacity-0 translate-y-4 transition-all duration-700 ease-out delay-750">
+            {loadingImages ? (
+              <div className="w-full max-w-lg lg:max-w-none h-64 lg:h-96 bg-gray-200 rounded-lg animate-pulse flex items-center justify-center text-gray-500">
+                Carregando Imagem...
+              </div>
+            ) : (
+              <img
+                src={heroImageUrl}
+                alt="Mockup de software de automação de IA"
+                className="w-full max-w-lg lg:max-w-none h-auto rounded-xl shadow-2xl transition-transform duration-500 ease-out hover:scale-105"
+                onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/1200x800/E0F2F7/0D47A1?text=Imagem+do+Hero'; }}
+              />
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Credibility Logos */}
+      <section className="py-12 md:py-16 bg-gray-50 fade-in-section opacity-0 translate-y-8 transition-all duration-700 ease-out">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-2xl font-semibold text-gray-700 mb-8">Confiam em nós:</h2>
+          <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16">
+            <img src="https://placehold.co/150x50/F3F4F6/9CA3AF?text=Partner+1" alt="Partner Logo 1" className="h-12 w-auto opacity-75 hover:opacity-100 transition-opacity duration-300" />
+            <img src="https://placehold.co/150x50/F3F4F6/9CA3AF?text=Partner+2" alt="Partner Logo 2" className="h-12 w-auto opacity-75 hover:opacity-100 transition-opacity duration-300" />
+            <img src="https://placehold.co/150x50/F3F4F6/9CA3AF?text=Partner+3" alt="Partner Logo 3" className="h-12 w-auto opacity-75 hover:opacity-100 transition-opacity duration-300" />
+            {/* Add more partner logos as needed */}
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="funcionalidades" className="py-16 md:py-24 bg-white fade-in-section opacity-0 translate-y-8 transition-all duration-700 ease-out">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-gray-900 mb-12">Nossas Funcionalidades</h2>
+          <div className="grid grid-cols-1 gap-8">
+            {/* Main Card */}
+            <div className="bg-blue-700 text-white p-8 rounded-2xl shadow-lg flex flex-col md:flex-row items-center justify-between gap-6 fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out">
+              <div className="flex items-center justify-center bg-white rounded-full p-4 w-16 h-16 shrink-0">
+                <svg className="w-8 h-8 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+              <div className="text-center md:text-left flex-grow">
+                <h3 className="text-2xl font-bold mb-2">Diagnóstico Completo</h3>
+                <p className="text-lg opacity-90">Analisamos todos os seus processos e criamos um plano personalizado para automação, identificando gargalos e oportunidades de otimização.</p>
+              </div>
+              <img
+                src="https://placehold.co/200x150/0D47A1/FFFFFF?text=Diagnóstico"
+                alt="Diagnóstico Completo"
+                className="rounded-lg shadow-md shrink-0 w-full md:w-auto max-w-xs md:max-w-none"
+              />
+            </div>
+
+            {/* Secondary Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-8">
+              <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200 text-center fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out delay-150 transform hover:scale-105 hover:shadow-xl">
+                <div className="mb-4 flex justify-center">
+                  <svg className="w-12 h-12 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10l6-4 4 4 6-4 3 4M6 10v10a1 1 0 001 1h10a1 1 0 001-1V10M3 10l.4-.4A.996.996 0 014 9h16c.367 0 .69.17.9.4L21 10M11 19v-5a1 1 0 00-1-1H7a1 1 0 00-1 1v5a1 1 0 001 1h3a1 1 0 001-1z" />
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold mb-2 text-gray-900">Implementação Simples</h3>
+                <p className="text-gray-600">Configuramos tudo sem complicação técnica. Nossa equipe cuida de toda a configuração para você.</p>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200 text-center fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out delay-300 transform hover:scale-105 hover:shadow-xl">
+                <div className="mb-4 flex justify-center">
+                  <svg className="w-12 h-12 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.747 0-3.332.477-4.5 1.253"></path>
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold mb-2 text-gray-900">Treinamento Completo</h3>
+                <p className="text-gray-600">Ensinamos sua equipe a usar todas as ferramentas e sistemas implementados, garantindo autonomia e eficiência.</p>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200 text-center fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out delay-450 transform hover:scale-105 hover:shadow-xl">
+                <div className="mb-4 flex justify-center">
+                  <svg className="w-12 h-12 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.364 5.636l-3.536 3.536m0 0a3 3 0 10-4.243 0m4.243 0L21 12m-8.485-8.485L12 10.5m-1.061 1.061c.707.707 1.22 1.583 1.503 2.503M12 21a9 9 0 110-18 9 9 0 010 18zm-.995-10.495a1 1 0 01-1.076-1.054l-.452-1.638a1 1 0 01.996-1.107c.074.004.148.016.22.036.072.02.14.049.2.083l.462.296A1.001 1.001 0 0113 7a1 1 0 01-1-1v-.989a1 1 0 01.996-1.077c.236-.013.473-.016.707-.009.234.007.466.027.69.059.224.032.44.072.648.12.208.048.4.1.58.16l.4.152a1.001 1.001 0 01.666 1.139c-.06.27-.16.52-.3.748L12 11.005z"></path>
+                  </svg>
+                </div>
+                <h3 className="text-xl font-bold mb-2 text-gray-900">Suporte Técnico</h3>
+                <p className="text-gray-600">Acompanhamento contínuo por 3 meses para garantir que tudo esteja funcionando perfeitamente e para tirar qualquer dúvida.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose Section */}
+      <section id="por-que-nos" className="py-16 md:py-24 bg-blue-50 fade-in-section opacity-0 translate-y-8 transition-all duration-700 ease-out">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-gray-900 mb-12">Por Que Escolher a FlowZap.Digital?</h2>
+          <div className="flex flex-col md:flex-row justify-center items-stretch gap-8">
+            {/* Pillar 1 */}
+            <div className="bg-white p-8 rounded-2xl shadow-lg flex-1 text-center border-b-4 border-blue-600 flex flex-col items-center fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out">
+              <div className="mb-6 bg-blue-100 rounded-full p-4">
+                <svg className="w-16 h-16 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+              </div>
+              <h3 className="text-2xl font-bold mb-4 text-gray-900">Resultados Comprovados</h3>
+              <p className="text-lg text-gray-700">Nossos clientes triplicam o retorno em 6 meses com nossas soluções de automação e consultoria estratégica.</p>
+            </div>
+
+            {/* Pillar 2 */}
+            <div className="bg-white p-8 rounded-2xl shadow-lg flex-1 text-center border-b-4 border-blue-600 flex flex-col items-center fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out delay-150">
+              <div className="mb-6 bg-blue-100 rounded-full p-4">
+                <svg className="w-16 h-16 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 00-1 1v3a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 00-1 1v1a2 2 0 11-4 0v-1a1 1 0 00-1-1H7a1 1 0 01-1-1v-3a1 1 0 011-1h3a1 1 0 001-1V9a1 1 0 00-1-1H7a1 1 0 01-1-1V4a1 1 0 011-1h3a1 1 0 001-1z"></path>
+                </svg>
+              </div>
+              <h3 className="text-2xl font-bold mb-4 text-gray-900">Método Exclusivo</h3>
+              <p className="text-lg text-gray-700">Nosso sistema de automação e consultoria foi testado e refinado em mais de 20 empresas de diversos portes e setores.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Testimonials Section */}
+      <section id="depoimentos" className="py-16 md:py-24 bg-white fade-in-section opacity-0 translate-y-8 transition-all duration-700 ease-out">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-gray-900 mb-12">O Que Nossos Clientes Dizem</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 testimonial-slider">
+            {testimonials.map((testimonial) => (
+              <div key={testimonial.id} className="bg-blue-50 p-8 rounded-2xl shadow-lg text-center flex flex-col items-center fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out">
+                <img src={testimonial.avatar} alt={testimonial.author} className="w-24 h-24 rounded-full mb-6 object-cover border-4 border-blue-200" />
+                <StarRating rating={testimonial.rating} />
+                <p className="text-lg italic text-gray-700 mt-4 mb-6">"{testimonial.text}"</p>
+                <p className="font-semibold text-blue-700">- {testimonial.author}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Offer/Guarantee Block (Example: Simple, prominent) */}
+      <section className="py-16 md:py-24 bg-blue-700 text-white text-center fade-in-section opacity-0 translate-y-8 transition-all duration-700 ease-out">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl sm:text-4xl font-extrabold mb-6">Sua Satisfação é Nossa Garantia</h2>
+          <p className="text-xl max-w-3xl mx-auto mb-8 opacity-90">
+            Estamos tão confiantes na eficácia da nossa consultoria que oferecemos acompanhamento por 3 meses para garantir seu sucesso.
+            Seus resultados são a nossa prioridade.
+          </p>
+          <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="inline-block px-8 py-4 bg-white text-blue-700 font-bold rounded-full hover:bg-gray-100 transition duration-300 transform hover:scale-105 shadow-xl fade-in-cta">
+            Comece Agora Sem Riscos
+          </a>
+        </div>
+      </section>
+
+      {/* FAQ Section */}
+      <section id="faq" className="py-16 md:py-24 bg-gray-50 fade-in-section opacity-0 translate-y-8 transition-all duration-700 ease-out">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-center text-gray-900 mb-12">Perguntas Frequentes</h2>
+          <div className="max-w-3xl mx-auto space-y-4">
+            {faqs.map((faq, index) => (
+              <div key={index} className="bg-white rounded-xl shadow-md overflow-hidden fade-in-card opacity-0 translate-y-8 transition-all duration-700 ease-out">
+                <button
+                  className="w-full flex justify-between items-center p-6 text-left font-bold text-lg text-gray-800 hover:bg-blue-50 transition duration-300 rounded-t-xl"
+                  onClick={() => toggleFaq(index)}
+                >
+                  {faq.question}
+                  <svg
+                    className={`w-6 h-6 text-blue-600 transform transition-transform duration-300 ${activeFaq === index ? 'rotate-180' : ''}`}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </button>
+                <div
+                  className={`px-6 pb-6 text-gray-700 transition-all duration-500 ease-in-out overflow-hidden ${
+                    activeFaq === index ? 'max-h-screen opacity-100' : 'max-h-0 opacity-0'
+                  }`}
+                >
+                  <p>{faq.answer}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section id="final-cta" className="relative py-16 md:py-24 lg:py-32 bg-gradient-to-tr from-blue-600 to-blue-800 text-white overflow-hidden fade-in-section opacity-0 translate-y-8 transition-all duration-700 ease-out">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center justify-between gap-12">
+          {/* Left Column - Content */}
+          <div className="lg:w-1/2 text-center lg:text-left z-10">
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-6 fade-in-cta opacity-0 translate-y-4 transition-all duration-700 ease-out">
+              Agende Seu <span className="text-blue-200">Diagnóstico Gratuito</span> Agora!
+            </h2>
+            <p className="text-lg sm:text-xl opacity-90 mb-8 fade-in-cta opacity-0 translate-y-4 transition-all duration-700 ease-out delay-150">
+              Descubra como a automação de I.A. pode revolucionar seus processos e impulsionar o crescimento da sua empresa.
+            </p>
+            <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4 fade-in-cta opacity-0 translate-y-4 transition-all duration-700 ease-out delay-300">
+              <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="px-8 py-4 bg-white text-blue-700 font-bold rounded-full hover:bg-gray-100 transition duration-300 transform hover:scale-105 shadow-xl">
+                Agendar Chamada
+              </a>
+              <a href="#faq" className="px-8 py-4 border border-white text-white font-bold rounded-full hover:bg-white hover:text-blue-700 transition duration-300 transform hover:scale-105 shadow-md">
+                Tire Suas Dúvidas
+              </a>
+            </div>
+          </div>
+
+          {/* Right Column - Small app mockup */}
+          <div className="lg:w-1/2 flex justify-center lg:justify-end z-10 fade-in-cta opacity-0 translate-y-4 transition-all duration-700 ease-out delay-450">
+            {loadingImages ? (
+              <div className="w-full max-w-xs md:max-w-sm lg:max-w-md h-64 bg-blue-700 rounded-lg animate-pulse flex items-center justify-center text-blue-200">
+                Carregando Mockup...
+              </div>
+            ) : (
+              <img
+                src={finalCtaImageUrl}
+                alt="Small app mockup"
+                className="w-full max-w-xs md:max-w-sm lg:max-w-md h-auto rounded-xl shadow-2xl transition-transform duration-500 ease-out hover:scale-105"
+                onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/400x300/0D47A1/FFFFFF?text=Mockup+do+App'; }}
+              />
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-8 md:py-12 bg-gray-900 text-gray-300 text-center text-sm">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center">
+          <p className="mb-4 md:mb-0">FlowZap.Digital © 2025</p>
+          <div className="flex space-x-6">
+            <a href="https://instagram.com/flowzap.digital" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors duration-300">
+              Instagram
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default App;
